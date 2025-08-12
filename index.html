@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Brutalist Budget</title>
+  <!-- iOS add-to-home-screen niceties -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Brutalist Budget">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Crect width='256' height='256' fill='%23ef2a26'/%3E%3Ctext x='50%25' y='58%25' text-anchor='middle' font-size='160' font-family='Arial Black, Helvetica, Arial, sans-serif' fill='white'%3EB%3C/text%3E%3C/svg%3E">
+  <style>
+    :root{ --red:#ED2B24; --charcoal:#111213; --paper:#F2F2EE; --ink:#1F1F22; }
+    html,body{ height:100%; }
+    body{ margin:0; background:var(--paper); color:var(--ink); font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial; }
+
+    /* subtle paper grit */
+    body:before{ content:""; position:fixed; inset:0; pointer-events:none; opacity:.06; background-image: radial-gradient(#000 0.5px, transparent 0.5px); background-size:3px 3px; mix-blend-mode:multiply; }
+
+    .wrap{ max-width:980px; margin:0 auto; padding: env(safe-area-inset-top) 16px 96px; }
+    header{ padding:16px; border:2px solid var(--charcoal); box-shadow:6px 6px 0 rgba(0,0,0,.15); background:var(--paper); margin:16px 0; position:sticky; top:0; z-index:5; }
+    .title{ font-size:42px; font-weight:900; letter-spacing:.06em; color:var(--red); text-transform:uppercase; line-height:1; }
+    .subtitle{ margin-top:6px; font-size:12px; font-weight:800; color:#555; letter-spacing:.15em; text-transform:uppercase; }
+    .bar{ height:2px; background:var(--red); margin-top:8px; }
+
+    .row{ display:grid; grid-template-columns:1fr; gap:16px; }
+    @media(min-width:860px){ .row{ grid-template-columns: 1.2fr .8fr; } }
+
+    .card{ background:var(--paper); border:2px solid var(--charcoal); box-shadow:6px 6px 0 rgba(0,0,0,.15); padding:16px; }
+
+    /* month summary */
+    .summary h3{ margin:0 0 8px; font-size:14px; font-weight:900; letter-spacing:.12em; text-transform:uppercase; }
+    .summary .grid{ display:grid; grid-template-columns: repeat(3,1fr); gap:16px; align-items:end; }
+    .summary .big{ font-size:26px; font-weight:900; }
+    .over{ color:var(--red); }
+    .under{ color:#15803d; }
+
+    /* calendar */
+    .cal-head{ display:grid; grid-template-columns: repeat(7,1fr); padding:0 4px 8px; }
+    .cal-head div{ text-align:center; font-size:10px; font-weight:900; letter-spacing:.12em; }
+    .cal{ display:grid; grid-template-columns: repeat(7,1fr); gap:8px; }
+    .day{ border:1px solid var(--charcoal); text-align:center; padding:6px 4px; min-height:54px; background:#fff; position:relative; }
+    .day .d{ font-size:12px; font-weight:900; }
+    .day .delta{ font-size:10px; font-weight:900; }
+    .day.sel{ outline:2px solid var(--red); outline-offset:2px; }
+    .muted{ opacity:.35 }
+
+    /* day panel */
+    .dayhead{ display:flex; justify-content:space-between; align-items:flex-end; gap:8px; border-bottom:1px dashed #bbb; padding-bottom:8px; margin-bottom:12px; }
+    .daytitle{ font-size:20px; font-weight:900; letter-spacing:.06em; }
+    .chip{ font-size:11px; font-weight:900; padding:4px 8px; border:2px solid var(--charcoal); background:#fff; }
+    .chip.over{ border-color:var(--red); color:var(--red); }
+    .list{ display:grid; gap:10px; }
+    .item{ display:grid; grid-template-columns: 1fr auto; gap:8px; align-items:baseline; padding:8px; border:1px solid var(--charcoal); background:#fff; }
+    .item small{ color:#666; font-weight:800; letter-spacing:.06em; }
+    .item .amt{ font-weight:900; }
+    .empty{ color:#666; font-weight:800; }
+
+    /* controls */
+    .controls{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    button, input, select { font: inherit; }
+    .btn{ background:var(--red); color:#fff; border:2px solid var(--charcoal); padding:10px 14px; font-weight:900; letter-spacing:.06em; text-transform:uppercase; }
+    .btn.ghost{ background:#fff; color:var(--ink); }
+    .stack{ display:grid; gap:8px; }
+    .field{ display:grid; gap:6px; }
+    .field label{ font-size:11px; font-weight:900; letter-spacing:.12em; color:#555; }
+    .field input, .field select{ border:2px solid var(--charcoal); padding:10px 12px; background:#fff; }
+
+    .foot{ position:fixed; inset:auto 0 0 0; padding:12px 16px calc(env(safe-area-inset-bottom) + 12px); background:var(--paper); border-top:2px solid var(--charcoal); display:flex; gap:12px; justify-content:space-between; align-items:center; }
+    .foot .meta{ font-size:12px; font-weight:900; letter-spacing:.08em; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="card">
+      <div class="title">BRUTAL — BUDGET</div>
+      <div class="subtitle">Daily budget · Editable · Offline · On your Home Screen</div>
+      <div class="bar"></div>
+    </header>
+
+    <div class="row">
+      <section id="calendar" class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <button class="btn ghost" id="prev">◀</button>
+          <div style="font-weight:900; letter-spacing:.06em;"> <span id="monthLabel"></span> </div>
+          <button class="btn ghost" id="next">▶</button>
+        </div>
+        <div class="cal-head"> <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div> </div>
+        <div class="cal" id="grid"></div>
+      </section>
+
+      <section class="card stack">
+        <div class="summary">
+          <h3>Month to date</h3>
+          <div class="grid">
+            <div><div class="label">Spent</div><div class="big" id="mSpent">$0</div></div>
+            <div><div class="label">Budget</div><div class="big" id="mBudget">$0</div></div>
+            <div style="text-align:right"><div class="label" id="mState">Under</div><div class="big" id="mDelta">$0</div></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="dayhead">
+            <div class="daytitle" id="dayTitle">Today</div>
+            <div class="chip" id="dayChip">Under $0</div>
+          </div>
+          <div class="list" id="items"></div>
+          <div class="empty" id="empty">No expenses yet.</div>
+        </div>
+
+        <div class="stack">
+          <div class="controls">
+            <button class="btn" id="add">+ Add Expense</button>
+            <button class="btn ghost" id="exportBtn">Export</button>
+            <label class="btn ghost" for="importFile" style="cursor:pointer">Import</label>
+            <input id="importFile" type="file" accept="application/json" style="display:none" />
+          </div>
+          <div class="field">
+            <label for="budget">Daily Budget</label>
+            <input id="budget" type="number" step="1" />
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="meta">Tap Share → "Add to Home Screen" to install. Data saves locally on this device.</div>
+    <div class="meta">Over-spend = <span style="color:var(--red); font-weight:900;">red</span></div>
+  </div>
+
+  <dialog id="dlg">
+    <form method="dialog" class="card stack" style="border:none; box-shadow:none;">
+      <div class="title" style="font-size:24px;">ADD — EXPENSE</div>
+      <div class="field"><label>Title</label><input id="fTitle" required placeholder="Coffee" /></div>
+      <div class="field"><label>Category</label><input id="fCat" placeholder="Food" /></div>
+      <div class="field"><label>Amount</label><input id="fAmt" type="number" step="0.01" required placeholder="4.50" /></div>
+      <menu style="display:flex; gap:8px; margin:0; padding:0;">
+        <button class="btn ghost" value="cancel">Cancel</button>
+        <button class="btn" value="default">Save</button>
+      </menu>
+    </form>
+  </dialog>
+
+<script>
+(function(){
+  const $ = sel => document.querySelector(sel);
+  const fmt = n => (n||0).toLocaleString(undefined,{style:'currency',currency:(Intl.NumberFormat().resolvedOptions().currency||'USD')});
+  const key = 'bbudget.v1';
+  const state = JSON.parse(localStorage.getItem(key) || '{}');
+  if(state.dailyBudget==null) state.dailyBudget = 50;
+  if(!state.expenses) state.expenses = []; // {title,category,amount,date(yyyy-mm-dd)}
+
+  let current = state.currentMonth || new Date().toISOString().slice(0,7); // yyyy-mm
+  let selected = state.selectedDay || new Date().toISOString().slice(0,10);
+
+  const monthLabel = $('#monthLabel');
+  const grid = $('#grid');
+  const mSpent = $('#mSpent');
+  const mBudget = $('#mBudget');
+  const mDelta = $('#mDelta');
+  const mState = $('#mState');
+  const dayTitle = $('#dayTitle');
+  const dayChip = $('#dayChip');
+  const list = $('#items');
+  const empty = $('#empty');
+  const budgetInput = $('#budget');
+
+  budgetInput.value = state.dailyBudget;
+
+  function save(){
+    state.currentMonth = current;
+    state.selectedDay = selected;
+    localStorage.setItem(key, JSON.stringify(state));
+  }
+
+  function ymd(d){ return d.toISOString().slice(0,10); }
+  function ym(d){ return d.toISOString().slice(0,7); }
+  function daysInMonth(y,m){ return new Date(y, m, 0).getDate(); }
+  function parseYMD(s){ const [Y,M,D] = s.split('-').map(Number); return new Date(Y, M-1, D); }
+
+  function expensesFor(day){ return state.expenses.filter(e => e.date === day); }
+  function totalFor(day){ return expensesFor(day).reduce((a,b)=>a+Number(b.amount),0); }
+  function monthTotals(month){
+    const list = state.expenses.filter(e => e.date.startsWith(month));
+    const spent = list.reduce((a,b)=>a+Number(b.amount),0);
+    const budget = daysInMonth(...month.split('-').map(Number)) * Number(state.dailyBudget);
+    return {spent, budget, delta: spent - budget};
+  }
+
+  function renderCalendar(){
+    const d = parseYMD(current+'-01');
+    const year = d.getFullYear(); const month = d.getMonth();
+    const name = d.toLocaleDateString(undefined,{month:'long', year:'numeric'});
+    monthLabel.textContent = name;
+
+    const first = new Date(year, month, 1);
+    const startDay = first.getDay();
+    const count = daysInMonth(year, month+1);
+    grid.innerHTML = '';
+
+    for(let i=0;i<startDay;i++){
+      const pad = document.createElement('div');
+      grid.appendChild(pad);
+    }
+
+    for(let day=1; day<=count; day++){
+      const cell = document.createElement('button');
+      cell.className = 'day';
+      const iso = ymd(new Date(year, month, day));
+      if(iso === selected) cell.classList.add('sel');
+      const spent = totalFor(iso);
+      const delta = spent - Number(state.dailyBudget);
+      cell.innerHTML = `<div class="d">${day}</div><div class="delta ${delta>0?'over':'under'}">${delta>0?'+':'−'}${Math.round(Math.abs(delta))}</div>`;
+      cell.addEventListener('click', ()=>{ selected = iso; save(); renderDay(); renderCalendar(); });
+      grid.appendChild(cell);
+    }
+
+    const mt = monthTotals(current);
+    mSpent.textContent = fmt(mt.spent);
+    mBudget.textContent = fmt(mt.budget);
+    mDelta.textContent = fmt(Math.abs(mt.delta));
+    mState.textContent = mt.delta>0? 'Over' : 'Under';
+    mDelta.className = 'big ' + (mt.delta>0? 'over':'under');
+  }
+
+  function renderDay(){
+    const d = parseYMD(selected);
+    dayTitle.textContent = d.toLocaleDateString(undefined,{weekday:'long', month:'short', day:'numeric'});
+    const spent = totalFor(selected);
+    const delta = spent - Number(state.dailyBudget);
+    dayChip.textContent = (delta>0? 'Over ':'Under ') + fmt(Math.abs(delta));
+    dayChip.className = 'chip ' + (delta>0? 'over':'');
+
+    const items = expensesFor(selected);
+    list.innerHTML = '';
+    empty.style.display = items.length? 'none':'block';
+    items.forEach((e,idx)=>{
+      const row = document.createElement('div');
+      row.className='item';
+      row.innerHTML = `<div><div style="font-weight:900">${e.title.toUpperCase()}</div><small>${(e.category||'General').toUpperCase()}</small></div><div class="amt">${fmt(e.amount)}</div>`;
+      row.addEventListener('swipeleft', ()=>{});
+      row.addEventListener('dblclick', ()=>{ removeExpense(selected, idx); });
+      // delete button
+      const del = document.createElement('button'); del.textContent='×'; del.className='btn ghost'; del.style.padding='6px 10px'; del.style.marginLeft='8px';
+      del.addEventListener('click', ()=>{ removeExpense(selected, idx); });
+      row.appendChild(del);
+      list.appendChild(row);
+    });
+  }
+
+  function removeExpense(day, idx){
+    const list = expensesFor(day);
+    const target = list[idx];
+    const i = state.expenses.findIndex(e=> e.date===day && e.title===target.title && e.amount===target.amount && e.category===target.category);
+    if(i>-1){ state.expenses.splice(i,1); save(); renderCalendar(); renderDay(); }
+  }
+
+  // events
+  $('#prev').onclick = ()=>{ const d = parseYMD(current+'-01'); d.setMonth(d.getMonth()-1); current = ym(d); save(); renderCalendar(); };
+  $('#next').onclick = ()=>{ const d = parseYMD(current+'-01'); d.setMonth(d.getMonth()+1); current = ym(d); save(); renderCalendar(); };
+
+  $('#add').onclick = ()=>{
+    const dlg = $('#dlg');
+    $('#fTitle').value=''; $('#fCat').value=''; $('#fAmt').value='';
+    dlg.showModal();
+    dlg.onclose = ()=>{
+      if(dlg.returnValue === 'default'){
+        const t = $('#fTitle').value.trim();
+        const c = $('#fCat').value.trim();
+        const a = parseFloat($('#fAmt').value);
+        if(t && !Number.isNaN(a)){
+          state.expenses.push({ title:t, category:c||'General', amount:Number(a), date:selected });
+          save(); renderCalendar(); renderDay();
+        }
+      }
+    }
+  };
+
+  budgetInput.onchange = ()=>{
+    const v = parseFloat(budgetInput.value);
+    if(!Number.isNaN(v) && v>=0){ state.dailyBudget = v; save(); renderCalendar(); renderDay(); }
+  };
+
+  // export/import
+  $('#exportBtn').onclick = ()=>{
+    const blob = new Blob([JSON.stringify(state,null,2)], {type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'brutalist-budget.json'; a.click();
+  };
+  $('#importFile').onchange = (e)=>{
+    const file = e.target.files[0]; if(!file) return; const r = new FileReader();
+    r.onload = ()=>{ try{ const data = JSON.parse(r.result); Object.assign(state, data); save(); budgetInput.value = state.dailyBudget; renderCalendar(); renderDay(); } catch(err){ alert('Invalid file'); } };
+    r.readAsText(file);
+  };
+
+  // boot
+  renderCalendar();
+  renderDay();
+})();
+</script>
+</body>
+</html>
